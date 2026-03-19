@@ -1,0 +1,64 @@
+# Payroll Telegram Bot - Project Notes (for AI)
+
+## Purpose
+Telegram bot for submitting work shifts and overtime, with approvals by managers, backed by Google Sheets.
+
+## Core Features
+- User auth via Telegram contact phone; matches sheet Користувачі бота.
+- Employee actions:
+  - Submit shift (date -> hours/overtime -> optional comment -> confirm).
+  - Friday overtime (select recent Friday -> hours -> optional comment -> confirm).
+  - Cancel submission (pending only, within 7 days).
+  - Waiting list (pending/rejected within 7 days).
+- Manager actions:
+  - Review pending submissions for their employees.
+  - Approve/reject; approved entries go to payout sheet.
+  - View employee list; open Google Sheet link.
+
+## Data Model (Sheets)
+Sheets in Google Spreadsheet:
+- Користувачі бота: columns [ПІБ, Номер, Керівник, К-сть годин, Ставка/Овер]
+- Подані: columns [№, SubmittedAt, Name, ShiftDate, Hours/Overtime, Status, SystemComment, UserComment, Notes]
+- До виплати: payout records
+- Інтервально: periodic summary records
+
+## Business Logic / Formulas
+- Shift hours/overtime entry:
+  - full -> hours = profile.shift_hours, overtime = 0
+  - +N -> hours = profile.shift_hours, overtime = N
+  - -N -> hours = max(profile.shift_hours - N, 0), overtime = 0
+- Friday overtime:
+  - hours = 0, overtime = selected +N
+- Optional overtime for partial shifts:
+  - If user chose negative hours, allow selecting overtime +1..+10 on confirm screen.
+- Submission status lifecycle:
+  - New submissions => STATUS_PENDING
+  - Manager approves => STATUS_APPROVED and payout record created
+  - Manager rejects or user cancels => STATUS_REJECTED
+  - Interval payout job marks entries STATUS_TO_PAY
+
+## UI Flow (Employee)
+1) /start -> request contact if not authorized.
+2) Подати зміну -> choose date (last 7 days) -> choose hours.
+3) If negative hours chosen, confirm screen offers Додати переробку.
+4) Optional comment -> confirm -> record appended to Подані.
+
+## UI Flow (Friday Overtime)
+1) Переробка Пт -> choose recent Friday -> choose overtime +1..+10 -> optional comment -> confirm.
+
+## Manager Review
+- В очікуванні -> shows table with entries from employees (matched by manager name in users sheet).
+- Toggle reject per row, then approve all.
+- Approved entries append payout; rejected update status.
+
+## Scheduled Job
+- Interval payout runs every Friday at 10:00 (local timezone), collects approved submissions and writes to Інтервально.
+
+## Runtime
+- Python 3.11, aiogram 3.x, gspread.
+- Settings via .env: TELEGRAM_BOT_TOKEN, GOOGLE_SHEET_ID, GOOGLE_CREDENTIALS_FILE, TZ.
+- Dockerized via docker-compose.
+
+## Notes
+- Logs are DEBUG (see logging.basicConfig in app/main.py).
+- Main bot code: app/main.py; Sheets integration: app/sheets.py.

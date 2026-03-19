@@ -1,0 +1,9 @@
+.env
+.venv
+__pycache__/
+*.pyc
+service_account.json
+*.tar.gz
+*.tar
+*.zip
+.DS_Store
