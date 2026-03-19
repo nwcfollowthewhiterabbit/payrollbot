@@ -365,6 +365,8 @@ class SheetsClient:
     def _find_duplicate_submission(self, name: str, shift_date: datetime) -> Optional[Submission]:
         self._invalidate_submissions_cache()
         target_date = shift_date.date() if hasattr(shift_date, "date") else shift_date
+        if target_date.weekday() == 4:
+            return None
         for submission in self.parse_submissions():
             if submission.name != name:
                 continue

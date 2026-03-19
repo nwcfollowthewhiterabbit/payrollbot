@@ -62,3 +62,14 @@ Sheets in Google Spreadsheet:
 ## Notes
 - Logs are DEBUG (see logging.basicConfig in app/main.py).
 - Main bot code: app/main.py; Sheets integration: app/sheets.py.
+
+## Documentation Discipline
+- After every bot change, update GitHub so the repository matches the real project state on the server.
+- Update documentation when logic, workflows, business rules, statuses, or integrations change.
+- Document not only what changed, but also why it changed and what process changed for users or managers.
+- Keep README and root markdown notes current enough that the real bot workflow can be understood from GitHub.
+
+## Recent Process Change
+- On 2026-03-19, Friday duplicate blocking was relaxed.
+- Reason: users may first submit a Friday shift and later submit a separate Friday overtime request for the same date.
+- Current rule: Friday submissions may exist more than once for the same employee and date; non-Friday dates still use duplicate blocking.

@@ -1,5 +1,7 @@
 # Payroll Telegram Bot
 
+> See `AI_GITHUB_MAINTENANCE.md` for the mandatory rule that all bot changes must be pushed to GitHub and documented.
+
 ## Опис
 Телеграм-бот для обліку змін та переробок із записом у Google Sheets та менеджерським погодженням.
 
