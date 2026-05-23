@@ -73,3 +73,9 @@ Sheets in Google Spreadsheet:
 - On 2026-03-19, Friday duplicate blocking was relaxed.
 - Reason: users may first submit a Friday shift and later submit a separate Friday overtime request for the same date.
 - Current rule: Friday submissions may exist more than once for the same employee and date; non-Friday dates still use duplicate blocking.
+
+## 2026-05-23 Sheet Capacity Fix
+- User-reported issue: submissions stopped when a Google Sheets tab ran out of available rows.
+- Change: all low-level worksheet write helpers now ensure the target tab has enough rows and columns before append, cell update, range update, or batch update operations.
+- Reason: Google Sheets append/update calls can fail when the visible grid is full, so the bot must grow the sheet proactively instead of relying on manual row creation.
+- Workflow impact: employees continue submitting shifts normally; managers continue approving normally; admins no longer need to manually add rows when the `Подані`, `До виплати`, user, or manager tabs reach their current grid limits.

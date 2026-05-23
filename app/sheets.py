@@ -156,19 +156,74 @@ class SheetsClient:
                 delay = (2 ** attempt) + random.uniform(0, 0.5)
                 time.sleep(delay)
 
+    @staticmethod
+    def _max_row_col_from_a1(cell_range: str) -> Tuple[int, int]:
+        max_row = 0
+        max_col = 0
+        for cell_ref in re.findall(r"([A-Z]+)(\d+)", cell_range.upper()):
+            row, col = gutils.a1_to_rowcol("".join(cell_ref))
+            max_row = max(max_row, row)
+            max_col = max(max_col, col)
+        return max_row, max_col
+
+    def _ensure_ws_size(self, ws, min_rows: int = 0, min_cols: int = 0) -> None:
+        row_buffer = 100
+        col_buffer = 5
+        target_rows = ws.row_count
+        target_cols = ws.col_count
+        if min_rows > target_rows:
+            target_rows = min_rows + row_buffer
+        if min_cols > target_cols:
+            target_cols = min_cols + col_buffer
+        if target_rows != ws.row_count or target_cols != ws.col_count:
+            logger.info(
+                "Розширюємо лист '%s': %sx%s -> %sx%s",
+                ws.title,
+                ws.row_count,
+                ws.col_count,
+                target_rows,
+                target_cols,
+            )
+            self._with_retry(ws.resize, rows=target_rows, cols=target_cols)
+
+    def _used_row_count(self, ws) -> int:
+        values = self._with_retry(ws.get_all_values)
+        return len(values)
+
     def _ws_update_cell(self, ws, row: int, col: int, value: str) -> None:
+        self._ensure_ws_size(ws, min_rows=row, min_cols=col)
         self._with_retry(ws.update_cell, row, col, value)
 
     def _ws_update(self, ws, cell_range: str, values, **kwargs) -> None:
+        max_row, max_col = self._max_row_col_from_a1(cell_range)
+        self._ensure_ws_size(ws, min_rows=max_row, min_cols=max_col)
         self._with_retry(ws.update, values=values, range_name=cell_range, **kwargs)
 
     def _ws_append_row(self, ws, values, **kwargs) -> None:
+        used_rows = self._used_row_count(ws)
+        self._ensure_ws_size(ws, min_rows=used_rows + 1, min_cols=len(values))
         self._with_retry(ws.append_row, values, **kwargs)
 
     def _ws_append_rows(self, ws, values, **kwargs) -> None:
-        self._with_retry(ws.append_rows, values, **kwargs)
+        rows = list(values)
+        if not rows:
+            return
+        used_rows = self._used_row_count(ws)
+        self._ensure_ws_size(
+            ws,
+            min_rows=used_rows + len(rows),
+            min_cols=max(len(row) for row in rows),
+        )
+        self._with_retry(ws.append_rows, rows, **kwargs)
 
     def _ws_batch_update(self, ws, data) -> None:
+        max_row = 0
+        max_col = 0
+        for item in data:
+            row, col = self._max_row_col_from_a1(item.get("range", ""))
+            max_row = max(max_row, row)
+            max_col = max(max_col, col)
+        self._ensure_ws_size(ws, min_rows=max_row, min_cols=max_col)
         self._with_retry(ws.batch_update, data)
 
     def _ws_format(self, ws, cell_range: str, cell_format) -> None:
