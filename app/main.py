@@ -738,8 +738,20 @@ async def manager_pending(message: Message) -> None:
     if not pending:
         await message.answer("Немає заявок в очікуванні для ваших співробітників.")
         return
+    pending = sort_manager_pending(pending)
     manager_sessions[message.from_user.id] = {"entries": pending, "reject": set()}
     await send_manager_table(message, pending, set())
+
+
+def sort_manager_pending(entries: List[Submission]) -> List[Submission]:
+    return sorted(
+        entries,
+        key=lambda sub: (
+            sub.name.casefold(),
+            sub.shift_date,
+            sub.number,
+        ),
+    )
 
 
 def build_manager_table(entries: List[Submission], rejected: Set[int]) -> str:

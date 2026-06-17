@@ -47,7 +47,7 @@ Sheets in Google Spreadsheet:
 1) Переробка Пт -> choose recent Friday -> choose overtime +1..+10 -> optional comment -> confirm.
 
 ## Manager Review
-- В очікуванні -> shows table with entries from employees (matched by manager name in users sheet).
+- В очікуванні -> shows table with entries from employees (matched by manager name in users sheet), sorted alphabetically by employee name, then by shift date and submission number.
 - Toggle reject per row, then approve all.
 - Approved entries append payout; rejected update status.
 
@@ -79,3 +79,8 @@ Sheets in Google Spreadsheet:
 - Change: all low-level worksheet write helpers now ensure the target tab has enough rows and columns before append, cell update, range update, or batch update operations.
 - Reason: Google Sheets append/update calls can fail when the visible grid is full, so the bot must grow the sheet proactively instead of relying on manual row creation.
 - Workflow impact: employees continue submitting shifts normally; managers continue approving normally; admins no longer need to manually add rows when the `Подані`, `До виплати`, user, or manager tabs reach their current grid limits.
+
+## 2026-06-17 Manager Pending Sort
+- User-reported issue: managers found the pending approval list hard to scan when employee names followed sheet insertion order.
+- Change: the `В очікуванні` approval list is now sorted alphabetically by employee name, then by shift date and submission number.
+- Workflow impact: approval and rejection buttons still work the same way; only the display order of pending submissions changed.
